@@ -7,11 +7,13 @@ import { Conquistas } from './pages/conquistas/conquistas';
 import { Objetivos } from './pages/objetivos/objetivos';
 import { Mentor } from './pages/mentor/mentor';
 import { Simulados } from './pages/simulados/simulados';
+import { Privacidade } from './pages/privacidade/privacidade';
 import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   { path: 'login',     component: Login },
   { path: 'cadastro',  component: Cadastro },
+  { path: 'privacidade', component: Privacidade },
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   { path: 'trilhas',   component: Trilhas,            canActivate: [authGuard] },
   { path: 'conquistas',component: Conquistas,         canActivate: [authGuard] },
