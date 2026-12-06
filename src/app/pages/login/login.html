@@ -155,6 +155,16 @@
             </ng-container>
           </button>
         </form>
+
+        <!-- Entrar com o Google (só aparece com o Client ID configurado no environment) -->
+        <ng-container *ngIf="googleAtivo">
+          <div class="flex items-center gap-3 my-6">
+            <div class="flex-1 h-px bg-slate-700"></div>
+            <span class="text-xs text-slate-500 uppercase tracking-wider">ou</span>
+            <div class="flex-1 h-px bg-slate-700"></div>
+          </div>
+          <div #googleBtn class="flex justify-center min-h-[44px]"></div>
+        </ng-container>
       </div>
 
       <!-- Rodapé -->

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DashboardLayout } from '../../components/dashboard-layout/dashboard-layout';
 import { AuthService } from '../../services/auth.service';
+import { MentorService } from '../../services/mentor.service';
 
 interface ChatMessage { role: 'user' | 'ai'; text: string; }
 
@@ -16,6 +17,7 @@ interface ChatMessage { role: 'user' | 'ai'; text: string; }
 export class Mentor implements AfterViewChecked {
   @ViewChild('chatScroll') private chatScroll!: ElementRef;
   private authService = inject(AuthService);
+  private mentorService = inject(MentorService);
 
   chatInput = '';
   chatHistory = signal<ChatMessage[]>([]);
@@ -30,20 +32,6 @@ export class Mentor implements AfterViewChecked {
     }
   }
 
-  private async fetchWithRetry(url: string, options: any, retries = 3): Promise<any> {
-    const delays = [1000, 2000, 4000];
-    for (let i = 0; i < retries; i++) {
-      try {
-        const r = await fetch(url, options);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return await r.json();
-      } catch (e) {
-        if (i === retries - 1) throw e;
-        await new Promise(r => setTimeout(r, delays[i]));
-      }
-    }
-  }
-
   async askMentor() {
     if (!this.chatInput.trim() || this.isTyping()) return;
     const msg = this.chatInput.trim();
@@ -51,22 +39,8 @@ export class Mentor implements AfterViewChecked {
     this.chatInput = '';
     this.isTyping.set(true);
 
-    const apiKey = 'AIzaSyDRP8F3eFnv170sz2za-cNQI-c5E0_zKmE';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-    const payload = {
-      systemInstruction: { parts: [{ text: `Mentor IA do FinQuest. Utilizador: ${this.nome}, nível ${this.nivel}. Responde de forma curta, didática e motivadora sobre finanças pessoais e investimentos.` }] },
-      contents: [{ parts: [{ text: msg }] }],
-      tools: [{ google_search: {} }]
-    };
-
-    try {
-      const result = await this.fetchWithRetry(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const text = result.candidates?.[0]?.content?.parts?.[0]?.text ?? 'Erro de conexão. Tenta novamente.';
-      this.chatHistory.update(h => [...h, { role: 'ai', text }]);
-    } catch {
-      this.chatHistory.update(h => [...h, { role: 'ai', text: 'Não foi possível conectar ao serviço de IA.' }]);
-    } finally {
-      this.isTyping.set(false);
-    }
+    const resposta = await this.mentorService.perguntar(msg);
+    this.chatHistory.update(h => [...h, { role: 'ai', text: resposta }]);
+    this.isTyping.set(false);
   }
 }

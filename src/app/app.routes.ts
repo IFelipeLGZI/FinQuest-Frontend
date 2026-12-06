@@ -10,11 +10,13 @@ import { Simulados } from './pages/simulados/simulados';
 import { Perfil } from './pages/perfil/perfil';
 import { Ranking } from './pages/ranking/ranking';
 import { Simulador } from './pages/simulador/simulador';
+import { Privacidade } from './pages/privacidade/privacidade';
 import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   { path: 'login',     component: Login },
   { path: 'cadastro',  component: Cadastro },
+  { path: 'privacidade', component: Privacidade },
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   { path: 'trilhas',   component: Trilhas,            canActivate: [authGuard] },
   { path: 'conquistas',component: Conquistas,         canActivate: [authGuard] },
