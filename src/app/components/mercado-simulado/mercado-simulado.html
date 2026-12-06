@@ -1,0 +1,174 @@
+<div class="space-y-4 sm:space-y-6">
+
+  <!-- Avisos -->
+  <div *ngIf="modo() === 'demo'" role="status"
+       class="bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs sm:text-sm rounded-2xl px-4 py-3">
+    <strong>Modo demonstração.</strong> O servidor do simulador ainda não respondeu: os preços são fictícios,
+    nada é salvo e suas moedas reais não mudam.
+    <button (click)="carregar()" class="underline font-semibold ml-1">Tentar de novo</button>
+  </div>
+
+  <div *ngIf="mensagem() as m" [attr.role]="m.tipo === 'erro' ? 'alert' : 'status'"
+       class="flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm border"
+       [ngClass]="m.tipo === 'ok' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-red-500/10 border-red-500/30 text-red-300'">
+    <span>{{ m.texto }}</span>
+    <button (click)="mensagem.set(null)" class="shrink-0 opacity-70 hover:opacity-100" aria-label="Fechar">✕</button>
+  </div>
+
+  <div *ngIf="modo() === 'carregando'" class="flex flex-col items-center py-20 gap-3">
+    <svg class="w-9 h-9 text-emerald-400 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
+    </svg>
+    <p class="text-slate-400 text-sm">Carregando o mercado…</p>
+  </div>
+
+  <ng-container *ngIf="modo() !== 'carregando'">
+
+    <!-- Resumo -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-slate-800/60 border border-slate-700 rounded-2xl p-4">
+        <p class="text-[11px] text-slate-400 uppercase font-bold mb-1">Moedas livres</p>
+        <p class="text-xl font-bold text-yellow-400">{{ moedas(saldo() ?? 0) }}</p>
+      </div>
+      <div class="bg-slate-800/60 border border-slate-700 rounded-2xl p-4">
+        <p class="text-[11px] text-slate-400 uppercase font-bold mb-1">Investido hoje</p>
+        <p class="text-xl font-bold text-sky-400">{{ moedas(valorCarteira()) }}</p>
+      </div>
+      <div class="bg-slate-800/60 border border-slate-700 rounded-2xl p-4">
+        <p class="text-[11px] text-slate-400 uppercase font-bold mb-1">Lucro / prejuízo</p>
+        <p class="text-xl font-bold" [ngClass]="lucroTotal() >= 0 ? 'text-emerald-400' : 'text-red-400'">
+          {{ sinal(lucroTotal()) }}{{ moedas(lucroTotal()) }}
+        </p>
+      </div>
+      <div class="bg-slate-800/60 border border-slate-700 rounded-2xl p-4">
+        <p class="text-[11px] text-slate-400 uppercase font-bold mb-1">Patrimônio</p>
+        <p class="text-xl font-bold text-white">{{ moedas(patrimonio()) }}</p>
+      </div>
+    </section>
+    <p class="text-[11px] text-slate-500 -mt-2">
+      Você investe com as mesmas moedas da loja: cada vida custa {{ custoVida }} moedas.
+      <span *ngIf="atualizadoEm() as t">Cotações atualizadas às {{ t | date:'HH:mm' }}.</span>
+    </p>
+
+    <!-- Minha carteira -->
+    <section class="bg-slate-800/60 border border-slate-700 rounded-3xl p-4 sm:p-6">
+      <h3 class="text-base font-bold text-white mb-3">Minha carteira</h3>
+      <p *ngIf="!carteiraView().length" class="text-sm text-slate-400 py-4 text-center">
+        Você ainda não tem investimentos. Escolha um ativo abaixo para começar.
+      </p>
+      <ul class="space-y-2">
+        <li *ngFor="let p of carteiraView()" class="flex items-center gap-3 bg-slate-900/50 rounded-2xl px-3 sm:px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold text-white">{{ p.ticker }}
+              <span class="ml-1 text-[10px] font-semibold px-1.5 py-0.5 rounded" [ngClass]="corTipo(p.tipo)">{{ nomeTipo(p.tipo) }}</span>
+            </p>
+            <p class="text-[11px] text-slate-500">{{ p.quantidade }} × preço médio {{ moedas(p.precoMedio) }}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-sm font-bold text-white">{{ moedas(p.valor) }}</p>
+            <p class="text-[11px] font-semibold" [ngClass]="p.lucro >= 0 ? 'text-emerald-400' : 'text-red-400'">
+              {{ sinal(p.lucro) }}{{ moedas(p.lucro) }} ({{ sinal(p.lucroPct) }}{{ moedas(p.lucroPct, 1) }}%)
+            </p>
+          </div>
+          <button (click)="abrirOrdem(ativoDaPosicao(p), 'venda')"
+                  class="shrink-0 text-xs font-bold px-3 py-2 rounded-xl border border-red-500/40 text-red-300 hover:bg-red-500/10 transition-colors">
+            Vender
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Mercado -->
+    <section class="bg-slate-800/60 border border-slate-700 rounded-3xl p-4 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+        <h3 class="text-base font-bold text-white flex-1">Mercado</h3>
+        <input type="search" placeholder="Buscar ativo (ex.: PETR4)"
+               [value]="busca()" (input)="busca.set($any($event.target).value)"
+               class="w-full sm:w-56 bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none rounded-xl px-3 py-2 text-sm text-white">
+      </div>
+      <div class="flex gap-2 mb-4 overflow-x-auto scrollbar-hide">
+        <button *ngFor="let f of filtros" (click)="filtro.set(f.valor)"
+                class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors"
+                [ngClass]="filtro() === f.valor ? 'border-emerald-500/60 text-emerald-400 bg-emerald-500/10' : 'border-slate-700 text-slate-400 hover:border-slate-500'">
+          {{ f.nome }}
+        </button>
+      </div>
+
+      <p *ngIf="!ativosFiltrados().length" class="text-sm text-slate-400 text-center py-6">Nenhum ativo encontrado.</p>
+
+      <ul class="space-y-2">
+        <li *ngFor="let a of ativosFiltrados()" class="flex items-center gap-3 bg-slate-900/50 rounded-2xl px-3 sm:px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold text-white">{{ a.ticker }}
+              <span class="ml-1 text-[10px] font-semibold px-1.5 py-0.5 rounded" [ngClass]="corTipo(a.tipo)">{{ nomeTipo(a.tipo) }}</span>
+            </p>
+            <p class="text-[11px] text-slate-500 truncate">{{ a.nome }}<span *ngIf="posicaoDe(a.ticker)"> · você tem {{ posicaoDe(a.ticker) }}</span></p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-sm font-bold text-yellow-400">{{ moedas(a.preco) }}</p>
+            <p *ngIf="a.variacaoDia !== null" class="text-[11px] font-semibold"
+               [ngClass]="a.variacaoDia >= 0 ? 'text-emerald-400' : 'text-red-400'">
+              {{ sinal(a.variacaoDia) }}{{ moedas(a.variacaoDia) }}%
+            </p>
+          </div>
+          <button (click)="abrirOrdem(a, 'compra')"
+                  class="shrink-0 text-xs font-bold px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-900 transition-colors">
+            Comprar
+          </button>
+        </li>
+      </ul>
+    </section>
+  </ng-container>
+</div>
+
+<!-- ══ Janela da ordem (compra / venda) ══ -->
+<ng-container *ngIf="ordem() as o">
+  <div class="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm" (click)="fecharOrdem()"></div>
+  <div role="dialog" aria-modal="true"
+       class="fixed z-50 inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[26rem] bg-slate-800 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+    <div class="flex items-start justify-between mb-4">
+      <div>
+        <p class="text-xs uppercase font-bold" [ngClass]="o.lado === 'compra' ? 'text-emerald-400' : 'text-red-300'">
+          {{ o.lado === 'compra' ? 'Comprar' : 'Vender' }}
+        </p>
+        <h3 class="text-lg font-bold text-white">{{ o.ativo.ticker }}</h3>
+        <p class="text-xs text-slate-400">{{ o.ativo.nome }} · {{ moedas(o.ativo.preco) }} moedas cada</p>
+      </div>
+      <button (click)="fecharOrdem()" class="text-slate-400 hover:text-white" aria-label="Fechar">✕</button>
+    </div>
+
+    <div *ngIf="resumoOrdem() as r">
+      <label class="text-xs text-slate-400 uppercase font-bold">Quantidade</label>
+      <div class="flex items-center gap-2 mt-1.5 mb-1">
+        <button (click)="ajustarQuantidade(-1)" class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-white text-lg">−</button>
+        <input type="number" min="1" step="1" inputmode="numeric" [value]="o.quantidade" (input)="definirQuantidade($event)"
+               class="flex-1 min-w-0 h-11 text-center bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none rounded-xl text-white font-bold">
+        <button (click)="ajustarQuantidade(1)" class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-white text-lg">+</button>
+        <button (click)="usarMaximo()" [disabled]="r.max < 1"
+                class="h-11 px-3 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 disabled:opacity-40">Máx.</button>
+      </div>
+      <p class="text-[11px] text-slate-500 mb-4">
+        {{ o.lado === 'compra' ? 'Suas moedas dão para até ' + r.max : 'Você tem ' + r.max }}
+      </p>
+
+      <div class="bg-slate-900/50 rounded-xl p-3 space-y-1.5 text-sm mb-4">
+        <div class="flex justify-between"><span class="text-slate-400">Total</span><strong class="text-white">{{ moedas(r.total) }} moedas</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Moedas depois</span>
+          <strong [ngClass]="r.saldoDepois < 0 ? 'text-red-400' : 'text-yellow-400'">{{ moedas(r.saldoDepois) }}</strong></div>
+      </div>
+
+      <p *ngIf="r.avisoVida" class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 mb-4">
+        Depois desta compra você não terá moedas para trocar por uma vida ({{ custoVida }} moedas).
+      </p>
+      <p *ngIf="!r.valida && o.quantidade > 0" class="text-xs text-red-300 mb-3">
+        {{ o.lado === 'compra' ? 'Moedas insuficientes para essa quantidade.' : 'Você não tem essa quantidade.' }}
+      </p>
+
+      <button (click)="confirmarOrdem()" [disabled]="!r.valida || operando()"
+              class="w-full py-3.5 rounded-xl font-bold text-sm transition-colors disabled:bg-slate-700 disabled:text-slate-400"
+              [ngClass]="o.lado === 'compra' ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-900' : 'bg-red-500 hover:bg-red-400 text-white'">
+        {{ operando() ? 'Enviando…' : (o.lado === 'compra' ? 'Confirmar compra' : 'Confirmar venda') }}
+      </button>
+    </div>
+  </div>
+</ng-container>

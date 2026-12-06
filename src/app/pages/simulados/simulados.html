@@ -1,97 +1,122 @@
-<app-dashboard-layout>
-  <div class="simulado-container">
-    <div class="header">
-      <a routerLink="/trilhas" class="btn-voltar">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
-        </svg>
-        Voltar para Trilhas
-      </a>
-      <h2>Simulado - Lição {{ licaoId }}</h2>
-    </div>
+<app-dashboard-layout title="Simulador">
+  <div class="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto">
 
-    <div *ngIf="loading" class="loading">Carregando simulado...</div>
-    <div *ngIf="error" class="error">{{ error }}</div>
+    <!-- ══ ESCOLHER LIÇÃO ══ -->
+    <ng-container *ngIf="licaoId() === null">
+      <h2 class="text-xl lg:text-2xl font-bold text-white mb-1">Simulador</h2>
+      <p class="text-slate-400 text-sm mb-5">Escolha uma lição e pratique com as questões dela. Não vale XP — é só treino.</p>
 
-    <div *ngIf="!loading && !error && questoes.length > 0 && !simuladoFinalizado" class="simulado-content">
-      <div class="progresso">
-        Questão {{ questaoAtual + 1 }} de {{ questoes.length }}
+      <p *ngIf="carregandoLicoes()" class="text-slate-400 text-sm py-10 text-center">A carregar lições…</p>
+
+      <div *ngIf="erroLicoes()" role="alert" class="bg-red-500/10 border border-red-500/30 text-red-300 rounded-2xl px-4 py-3 text-sm">
+        {{ erroLicoes() }}
+        <button (click)="carregarLicoes()" class="underline font-semibold ml-1">Tentar de novo</button>
       </div>
 
-      <div class="questao-card">
-        <h3>{{ questoes[questaoAtual].enunciado }}</h3>
+      <p *ngIf="!carregandoLicoes() && !erroLicoes() && licoes().length === 0" class="text-slate-400 text-center py-10">Nenhuma lição disponível.</p>
 
-        <div class="alternativas">
-          <button
-            class="alternativa-btn"
-            [class.selecionada]="respostas[questaoAtual] === 'A'"
-            (click)="selecionarAlternativa('A')">
-            <span class="letra">A</span> {{ questoes[questaoAtual].alternativaA }}
+      <ul class="space-y-3">
+        <li *ngFor="let l of licoes()">
+          <a [routerLink]="['/simulados', l.id]"
+             class="flex items-center gap-4 bg-slate-800/60 border border-slate-700 hover:border-emerald-500/50 active:scale-[0.99] rounded-2xl p-4 min-h-[64px] transition-all">
+            <span class="w-10 h-10 rounded-xl bg-slate-900 text-emerald-400 font-bold flex items-center justify-center shrink-0">{{ l.ordemNoNivel }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm sm:text-base font-semibold text-white truncate">{{ l.titulo }}</span>
+              <span class="block text-xs text-slate-500">Nível {{ l.nivelId }}</span>
+            </span>
+            <span class="text-emerald-400 text-sm font-medium shrink-0">Praticar →</span>
+          </a>
+        </li>
+      </ul>
+    </ng-container>
+
+    <!-- ══ SIMULADO ══ -->
+    <ng-container *ngIf="licaoId() !== null">
+      <div class="flex items-center gap-3 mb-4">
+        <a routerLink="/simulados" class="text-slate-400 hover:text-white text-sm font-medium flex items-center gap-1 min-h-[44px]">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          Lições
+        </a>
+        <h2 class="text-base sm:text-xl font-bold text-white truncate">Simulado · lição {{ licaoId() }}</h2>
+      </div>
+
+      <p *ngIf="carregando()" class="text-slate-400 text-sm py-10 text-center">A carregar simulado…</p>
+
+      <div *ngIf="erro()" role="alert" class="bg-red-500/10 border border-red-500/30 text-red-300 rounded-2xl px-4 py-3 text-sm">
+        {{ erro() }}
+        <button (click)="carregarQuestoes()" class="underline font-semibold ml-1">Tentar de novo</button>
+      </div>
+
+      <p *ngIf="!carregando() && !erro() && questoes().length === 0" class="text-slate-400 text-center py-10">Nenhuma questão encontrada para esta lição.</p>
+
+      <!-- Questão -->
+      <div *ngIf="!carregando() && !erro() && questoes().length > 0 && !finalizado() && questaoAtual() as q">
+        <div class="mb-4">
+          <div class="flex justify-between text-[11px] text-slate-400 font-medium uppercase tracking-widest mb-1.5">
+            <span>Questão {{ indice() + 1 }} de {{ questoes().length }}</span>
+            <span>{{ respondidas() }} respondidas</span>
+          </div>
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" [style.width.%]="progresso()"></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-600 rounded-3xl p-4 sm:p-6 shadow-xl">
+          <h3 class="text-base sm:text-lg font-bold text-white mb-4 leading-relaxed">{{ q.enunciado }}</h3>
+          <div class="space-y-3">
+            <button *ngFor="let a of alternativasAtuais()" (click)="selecionar(a.letra)"
+                    class="w-full text-left p-3.5 min-h-[56px] rounded-xl border-2 flex items-center gap-3 transition-all"
+                    [ngClass]="respostas()[indice()] === a.letra ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-600 bg-slate-900/50 hover:border-emerald-500/50'">
+              <span class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0"
+                    [ngClass]="respostas()[indice()] === a.letra ? 'bg-emerald-500 text-slate-900' : 'bg-slate-800 text-slate-400'">{{ a.letra }}</span>
+              <span class="text-sm sm:text-base text-slate-200 leading-snug">{{ a.texto }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Controles fixos embaixo (alcance do polegar) -->
+        <div class="sticky bottom-0 -mx-4 sm:mx-0 mt-4 px-4 sm:px-0 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-900/95 backdrop-blur flex gap-3">
+          <button (click)="anterior()" [disabled]="indice() === 0"
+                  class="flex-1 sm:flex-none sm:px-8 py-3.5 rounded-xl border border-slate-600 text-slate-200 font-semibold disabled:opacity-30">
+            Anterior
           </button>
-
-          <button
-            class="alternativa-btn"
-            [class.selecionada]="respostas[questaoAtual] === 'B'"
-            (click)="selecionarAlternativa('B')">
-            <span class="letra">B</span> {{ questoes[questaoAtual].alternativaB }}
+          <button *ngIf="indice() < questoes().length - 1" (click)="proxima()" [disabled]="!respostas()[indice()]"
+                  class="flex-1 sm:flex-none sm:px-8 py-3.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold disabled:bg-slate-700 disabled:text-slate-500">
+            Próxima
           </button>
-
-          <button
-            class="alternativa-btn"
-            [class.selecionada]="respostas[questaoAtual] === 'C'"
-            (click)="selecionarAlternativa('C')">
-            <span class="letra">C</span> {{ questoes[questaoAtual].alternativaC }}
-          </button>
-
-          <button
-            class="alternativa-btn"
-            [class.selecionada]="respostas[questaoAtual] === 'D'"
-            (click)="selecionarAlternativa('D')">
-            <span class="letra">D</span> {{ questoes[questaoAtual].alternativaD }}
+          <button *ngIf="indice() === questoes().length - 1" (click)="finalizar()" [disabled]="!respostas()[indice()]"
+                  class="flex-1 sm:flex-none sm:px-8 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold disabled:bg-slate-700 disabled:text-slate-500">
+            Finalizar
           </button>
         </div>
       </div>
 
-      <div class="controles">
-        <button
-          class="btn-controle"
-          [disabled]="questaoAtual === 0"
-          (click)="questaoAnterior()">
-          Anterior
-        </button>
+      <!-- Resultado + revisão -->
+      <div *ngIf="finalizado()" class="space-y-4">
+        <div class="bg-slate-800/80 border border-slate-600 rounded-3xl p-5 sm:p-8 text-center shadow-xl">
+          <div class="text-5xl mb-2">{{ percentagem() >= 70 ? '🏆' : '📘' }}</div>
+          <h3 class="text-2xl font-bold text-white mb-1">Simulado concluído!</h3>
+          <p class="text-slate-300">Você acertou <strong class="text-emerald-400">{{ pontuacao() }}</strong> de <strong>{{ questoes().length }}</strong> questões ({{ percentagem() }}%).</p>
+          <div class="flex flex-col sm:flex-row gap-3 justify-center mt-5">
+            <button (click)="refazer()" class="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-3.5 px-8 rounded-xl">Refazer</button>
+            <a routerLink="/simulados" class="w-full sm:w-auto text-center border border-slate-600 text-slate-200 font-semibold py-3.5 px-8 rounded-xl">Outras lições</a>
+            <a routerLink="/trilhas" class="w-full sm:w-auto text-center border border-slate-600 text-slate-200 font-semibold py-3.5 px-8 rounded-xl">Trilhas</a>
+          </div>
+        </div>
 
-        <button
-          *ngIf="questaoAtual < questoes.length - 1"
-          class="btn-controle principal"
-          [disabled]="!respostas[questaoAtual]"
-          (click)="proximaQuestao()">
-          Próxima
-        </button>
-
-        <button
-          *ngIf="questaoAtual === questoes.length - 1"
-          class="btn-controle sucesso"
-          [disabled]="!respostas[questaoAtual]"
-          (click)="finalizarSimulado()">
-          Finalizar Simulado
-        </button>
+        <h4 class="text-sm font-bold text-slate-300 uppercase tracking-wider px-1">Revisão</h4>
+        <div *ngFor="let q of questoes(); let i = index"
+             class="bg-slate-800/60 border rounded-2xl p-4"
+             [ngClass]="respostas()[i] === certa(q) ? 'border-emerald-500/30' : 'border-red-500/30'">
+          <p class="text-sm font-semibold text-white mb-2">{{ i + 1 }}. {{ q.enunciado }}</p>
+          <p class="text-xs sm:text-sm" [ngClass]="respostas()[i] === certa(q) ? 'text-emerald-400' : 'text-red-400'">
+            Sua resposta: {{ respostas()[i] }} — {{ textoDa(q, respostas()[i]) }}
+          </p>
+          <p *ngIf="respostas()[i] !== certa(q)" class="text-xs sm:text-sm text-emerald-400 mt-1">
+            Correta: {{ certa(q) }} — {{ textoDa(q, certa(q)) }}
+          </p>
+        </div>
       </div>
-    </div>
-
-    <div *ngIf="simuladoFinalizado" class="resultado-container">
-      <div class="resultado-card">
-        <svg viewBox="0 0 24 24" width="64" height="64" fill="#4caf50" class="resultado-icon">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-        </svg>
-        <h2>Simulado Concluído!</h2>
-        <p class="pontuacao">Você acertou <strong>{{ pontuacao }}</strong> de <strong>{{ questoes.length }}</strong> questões.</p>
-
-        <a routerLink="/trilhas" class="btn-controle principal">Voltar para Trilhas</a>
-      </div>
-    </div>
-
-    <div *ngIf="!loading && !error && questoes.length === 0" class="empty-state">
-      <p>Nenhuma questão encontrada para este simulado.</p>
-    </div>
+    </ng-container>
   </div>
 </app-dashboard-layout>

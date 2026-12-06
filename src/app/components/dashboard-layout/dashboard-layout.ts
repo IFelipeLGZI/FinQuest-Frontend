@@ -1,11 +1,10 @@
 import { Component, Input, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { AuthService, JogadorSessao } from '../../services/auth.service';
 import { JogadorService } from '../../services/jogador.service';
-import { environment } from '../../../environments/environment';
+import { CarteiraService } from '../../services/carteira.service';
 
 @Component({
   selector: 'app-dashboard-layout',
@@ -20,7 +19,7 @@ export class DashboardLayout implements OnInit, OnDestroy {
 
   private authService   = inject(AuthService);
   private jogadorService = inject(JogadorService);
-  private http          = inject(HttpClient);
+  private carteiraService = inject(CarteiraService);
   private sub = new Subscription();
 
   jogador: Partial<JogadorSessao> = { nomePlayer: '', nivelAtual: 1, xpPlayer: 0 };
@@ -52,10 +51,17 @@ export class DashboardLayout implements OnInit, OnDestroy {
     );
 
     // Busca saldo da carteira
-    this.http.get<any>(`${environment.apiUrl}/carteiras/${id}`).subscribe({
-      next: c => this.moedas.set(c?.creditosTotais ?? 0),
-      error: () => {}
-    });
+    this.sub.add(
+      this.carteiraService.buscarSaldo(id).subscribe({
+        next: saldo => this.moedas.set(saldo),
+        error: () => {}
+      })
+    );
+
+    // Atualiza o saldo quando uma tela (ex.: fim de lição) credita moedas
+    this.sub.add(
+      this.jogadorService.moedas$.subscribe(v => { if (v !== null) this.moedas.set(v); })
+    );
   }
 
   ngOnDestroy() { this.sub.unsubscribe(); }

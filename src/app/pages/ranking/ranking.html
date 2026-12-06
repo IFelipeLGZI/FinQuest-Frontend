@@ -1,0 +1,64 @@
+<app-dashboard-layout title="Ranking">
+  <div class="p-4 sm:p-6 lg:p-8 max-w-2xl mx-auto space-y-4 sm:space-y-6">
+
+    <div>
+      <h2 class="text-xl lg:text-2xl font-bold text-white mb-1">Leaderboard</h2>
+      <p class="text-slate-400 text-sm">Os jogadores com mais XP.</p>
+    </div>
+
+    <div *ngIf="estado() === 'demo'" role="status"
+         class="bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs sm:text-sm rounded-2xl px-4 py-3">
+      <strong>Dados de demonstração.</strong> A rota <code class="bg-slate-900/60 px-1 rounded">{{ endpoint }}</code> não respondeu.
+      <button (click)="carregar()" class="underline font-semibold ml-1">Tentar de novo</button>
+    </div>
+
+    <div *ngIf="estado() === 'carregando'" class="flex flex-col items-center py-20 gap-3">
+      <svg class="w-9 h-9 text-emerald-400 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
+      </svg>
+      <p class="text-slate-400 text-sm">A carregar ranking…</p>
+    </div>
+
+    <p *ngIf="estado() === 'vazio'" class="text-center text-slate-400 py-16">Ainda não há jogadores no ranking.</p>
+
+    <ng-container *ngIf="estado() === 'ok' || estado() === 'demo'">
+
+      <!-- Sua posição -->
+      <div *ngIf="minhaPosicao() as m"
+           class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-2xl px-4 py-3">
+        <span class="text-sm text-emerald-300 font-semibold">Sua posição</span>
+        <span class="text-emerald-300 font-bold">#{{ m.posicao }} · {{ m.xp }} XP</span>
+      </div>
+
+      <!-- Pódio -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-4 items-end">
+        <div *ngFor="let p of podio()"
+             [class.order-first]="p.posicao === 2" [class.order-last]="p.posicao === 3"
+             class="bg-slate-800/60 border rounded-2xl p-2.5 sm:p-4 text-center min-w-0"
+             [ngClass]="eu(p) ? 'border-emerald-500/60' : 'border-slate-700'"
+             [class.pt-5]="p.posicao === 1" [class.pb-5]="p.posicao === 1">
+          <div class="text-2xl sm:text-3xl">{{ medalha(p.posicao) }}</div>
+          <img [src]="avatar(p.nome)" [alt]="p.nome" class="w-12 h-12 sm:w-16 sm:h-16 rounded-full mx-auto my-2 bg-slate-800 border-2 border-slate-700">
+          <p class="text-xs sm:text-sm font-bold text-white truncate">{{ p.nome }}</p>
+          <p class="text-[11px] sm:text-xs text-emerald-400 font-semibold">{{ p.xp }} XP</p>
+          <p class="text-[10px] text-slate-500">Nível {{ p.nivel }}</p>
+        </div>
+      </div>
+
+      <!-- Demais posições -->
+      <ol class="space-y-2">
+        <li *ngFor="let j of restantes()"
+            class="flex items-center gap-3 rounded-2xl px-3 sm:px-4 py-3 border"
+            [ngClass]="eu(j) ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-800/60 border-slate-700'">
+          <span class="w-7 text-center text-sm font-bold text-slate-400 shrink-0">{{ j.posicao }}</span>
+          <img [src]="avatar(j.nome)" [alt]="j.nome" class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 shrink-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-white truncate">{{ j.nome }}<span *ngIf="eu(j)" class="text-emerald-400 text-xs"> (você)</span></p>
+            <p class="text-[11px] text-slate-500">Nível {{ j.nivel }}</p>
+          </div>
+          <span class="text-sm font-bold text-emerald-400 shrink-0">{{ j.xp }} XP</span>
+        </li>
+      </ol>
+    </ng-container>
+  </div>
+</app-dashboard-layout>
