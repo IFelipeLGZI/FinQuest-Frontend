@@ -233,9 +233,39 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             Sair da Conta
           </button>
+
+          <!-- Excluir conta -->
+          <button (click)="abrirExclusao()"
+            class="w-full mt-1 py-2 rounded-xl text-[11px] font-medium text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all">
+            Excluir conta
+          </button>
         </div>
       </div>
     </ng-container>
+
+    <!-- Confirmação de exclusão de conta -->
+    <div *ngIf="excluindoConta()" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4" (click)="fecharExclusao()">
+      <div class="w-full max-w-sm bg-slate-900 border border-red-500/30 rounded-2xl p-6 space-y-4" (click)="$event.stopPropagation()">
+        <h3 class="text-lg font-bold text-white">Excluir a sua conta?</h3>
+        <p class="text-sm text-slate-400">
+          Isso apaga a sua conta e todo o seu progresso: XP, moedas, conquistas, metas e investimentos do simulador.
+          <span class="text-red-400 font-semibold">Não dá pra desfazer.</span>
+        </p>
+        <label class="block text-xs text-slate-400">Para confirmar, digite <b class="text-white">EXCLUIR</b>:</label>
+        <input [value]="textoConfirmacao()" (input)="textoConfirmacao.set($any($event.target).value)"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-red-500">
+        <p *ngIf="erroExclusao()" class="text-xs text-red-400">{{ erroExclusao() }}</p>
+        <div class="flex gap-3">
+          <button (click)="fecharExclusao()" [disabled]="apagando()"
+            class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700">Cancelar</button>
+          <button (click)="confirmarExclusao()"
+            [disabled]="apagando() || textoConfirmacao().trim().toUpperCase() !== 'EXCLUIR'"
+            class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-500 disabled:bg-slate-700 disabled:text-slate-500">
+            {{ apagando() ? 'Excluindo...' : 'Excluir conta' }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- CONTEÚDO -->
     <div class="flex-1 overflow-y-auto z-10 scrollbar-hide">

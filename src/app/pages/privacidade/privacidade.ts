@@ -27,8 +27,9 @@ import { RouterModule } from '@angular/router';
         referência educativa. O FinQuest não recomenda investimentos.</p>
 
       <h2 class="text-lg font-semibold text-white">Exclusão dos dados</h2>
-      <p>Você pode pedir a exclusão da sua conta e de todos os seus dados aos integrantes do grupo responsável
-        pelo projeto.</p>
+      <p>Você pode excluir a sua conta a qualquer momento: no app, abra o menu do seu perfil e escolha
+        "Excluir conta". A conta e todos os dados ligados a ela (progresso, moedas, conquistas, metas e
+        investimentos do simulador) são apagados na hora e não podem ser recuperados.</p>
 
       <a routerLink="/login" class="inline-block text-emerald-400 font-semibold hover:text-emerald-300">Voltar ao FinQuest</a>
     </div>

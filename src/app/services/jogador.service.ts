@@ -45,6 +45,11 @@ export class JogadorService {
     );
   }
 
+  /** Apaga a conta e todo o progresso do jogador (não tem volta). */
+  excluirConta(jogadorId: number): Observable<unknown> {
+    return this.http.delete(`${this.apiUrl}/${jogadorId}`);
+  }
+
   notificarAtualizacao(dados: Partial<JogadorSessao>): void {
     this._jogador$.next(dados);
   }
