@@ -27,6 +27,14 @@ export class AuthService {
     );
   }
 
+  // Login com o Google: manda o "credential" que o botão do Google entregou e o backend
+  // devolve a mesma sessão do login normal (cria a conta na primeira vez)
+  loginGoogle(credential: string): Observable<JogadorSessao> {
+    return this.http.post<JogadorSessao>(`${environment.apiUrl}/auth/google`, { credential }).pipe(
+      tap(resposta => this.salvarSessao(resposta))
+    );
+  }
+
   logout(): void {
     sessionStorage.removeItem(this.USER_KEY);
   }

@@ -1,4 +1,7 @@
+// Usado no ng serve (rodando no PC)
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:8080' // Replace with your local Spring Boot URL
+  apiUrl: 'http://localhost:8080',
+  // Mesmo Client ID do Google da produção (com http://localhost:4200 nas origens autorizadas)
+  googleClientId: ''
 };

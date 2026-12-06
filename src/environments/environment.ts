@@ -1,4 +1,8 @@
+// Usado no build de produção (o site publicado na Vercel)
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:8080' // Replace with production URL
+  // Endereço da API no Render. Trocar pelo endereço real depois de criar o serviço lá.
+  apiUrl: 'https://finquest-api.onrender.com',
+  // Client ID do Google (Google Cloud Console > Credenciais). Não é segredo: pode ficar no código.
+  googleClientId: ''
 };
