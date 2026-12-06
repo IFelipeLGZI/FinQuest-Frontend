@@ -25,6 +25,7 @@ export const routes: Routes = [
   { path: 'perfil',    component: Perfil,            canActivate: [authGuard] },
   { path: 'ranking',   component: Ranking,           canActivate: [authGuard] },
   { path: 'simulador', component: Simulador,         canActivate: [authGuard] },
+  { path: 'simulados', component: Simulados,         canActivate: [authGuard] },
   { path: 'simulados/:licaoId', component: Simulados, canActivate: [authGuard] },
   { path: '',          redirectTo: 'login', pathMatch: 'full' },
   { path: '**',        redirectTo: 'login' }
