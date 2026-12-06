@@ -1,0 +1,124 @@
+<div class="space-y-4 sm:space-y-6">
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
+
+      <!-- ══ Entradas ══ -->
+      <section class="lg:col-span-2 bg-slate-800/60 border border-slate-700 rounded-3xl p-5 sm:p-6 space-y-5">
+        <h3 class="text-lg font-bold text-white">Seu investimento</h3>
+
+        <label class="block">
+          <span class="text-xs text-slate-400 uppercase font-bold">Valor inicial (R$)</span>
+          <input type="number" min="0" max="10000000" step="100" inputmode="decimal"
+                 [value]="valorInicial()" (input)="definir('valorInicial', $event, 0, 10000000)"
+                 class="mt-1.5 w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none rounded-xl px-4 py-2.5 text-white">
+        </label>
+
+        <label class="block">
+          <span class="text-xs text-slate-400 uppercase font-bold">Aporte mensal (R$)</span>
+          <input type="number" min="0" max="1000000" step="50" inputmode="decimal"
+                 [value]="aporteMensal()" (input)="definir('aporteMensal', $event, 0, 1000000)"
+                 class="mt-1.5 w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none rounded-xl px-4 py-2.5 text-white">
+        </label>
+
+        <div>
+          <label class="block">
+            <span class="flex justify-between text-xs text-slate-400 uppercase font-bold">
+              Rentabilidade <span class="text-emerald-400 normal-case">{{ taxaAnual() }}% ao ano</span>
+            </span>
+            <input type="range" min="0" max="30" step="0.5"
+                   [value]="taxaAnual()" (input)="definir('taxaAnual', $event, 0, 30)"
+                   class="mt-2 w-full accent-emerald-500">
+          </label>
+          <div class="flex gap-2 mt-2">
+            <button *ngFor="let p of predefinicoes" type="button" (click)="usarPredefinicao(p)"
+                    class="flex-1 text-[11px] font-semibold py-1.5 rounded-lg border transition-colors"
+                    [ngClass]="taxaAnual() === p.taxa ? 'border-emerald-500/60 text-emerald-400 bg-emerald-500/10' : 'border-slate-700 text-slate-400 hover:border-slate-500'">
+              {{ p.nome }} · {{ p.taxa }}%
+            </button>
+          </div>
+        </div>
+
+        <label class="block">
+          <span class="flex justify-between text-xs text-slate-400 uppercase font-bold">
+            Prazo <span class="text-emerald-400 normal-case">{{ anos() }} {{ anos() === 1 ? 'ano' : 'anos' }}</span>
+          </span>
+          <input type="range" min="1" max="40" step="1"
+                 [value]="anos()" (input)="definir('anos', $event, 1, 40)"
+                 class="mt-2 w-full accent-emerald-500">
+        </label>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Simulação educativa: juros compostos mensais, aporte no fim de cada mês, sem impostos, taxas ou inflação.
+          As taxas sugeridas são só exemplos.
+        </p>
+      </section>
+
+      <!-- ══ Resultado ══ -->
+      <section class="lg:col-span-3 space-y-4">
+        <div class="bg-gradient-to-br from-emerald-500/15 to-slate-800/60 border border-emerald-500/30 rounded-3xl p-5 sm:p-6">
+          <p class="text-xs text-emerald-300 uppercase font-bold">Em {{ anos() }} {{ anos() === 1 ? 'ano' : 'anos' }} você terá</p>
+          <p class="text-3xl sm:text-4xl font-extrabold text-white mt-1">{{ brl(resumo().total) }}</p>
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <div class="bg-slate-900/50 rounded-xl p-3">
+              <p class="text-[11px] text-slate-400 uppercase font-bold">Você investiu</p>
+              <p class="text-base sm:text-lg font-bold text-sky-400">{{ brl(resumo().investido) }}</p>
+            </div>
+            <div class="bg-slate-900/50 rounded-xl p-3">
+              <p class="text-[11px] text-slate-400 uppercase font-bold">Juros ganhos</p>
+              <p class="text-base sm:text-lg font-bold text-emerald-400">{{ brl(resumo().juros) }}</p>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-3">{{ percentualJuros() }}% do valor final veio dos juros.</p>
+        </div>
+
+        <!-- Gráfico ano a ano -->
+        <div class="bg-slate-800/60 border border-slate-700 rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-white">Evolução por ano</h3>
+            <div class="flex gap-3 text-[11px] text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Investido</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Juros</span>
+            </div>
+          </div>
+          <div class="h-48 flex items-end gap-[2px] sm:gap-1">
+            <div *ngFor="let l of linhas()" class="flex-1 h-full flex flex-col justify-end min-w-0"
+                 [title]="'Ano ' + l.ano + ': ' + brl(l.total, 0)">
+              <div class="bg-emerald-500 rounded-t-sm" [style.height.%]="alturaJuros(l)"></div>
+              <div class="bg-sky-500" [style.height.%]="alturaInvestido(l)"></div>
+            </div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1.5">
+            <span>Ano 1</span><span>Ano {{ anos() }}</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tabela -->
+    <section class="bg-slate-800/60 border border-slate-700 rounded-3xl overflow-hidden">
+      <div class="overflow-x-auto max-h-80 scrollbar-hide">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-900/80 text-[11px] text-slate-400 uppercase sticky top-0">
+            <tr>
+              <th class="text-left px-4 py-3">Ano</th>
+              <th class="text-right px-4 py-3">Investido</th>
+              <th class="text-right px-4 py-3">Juros</th>
+              <th class="text-right px-4 py-3">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let l of linhas()" class="border-t border-slate-700/50">
+              <td class="px-4 py-2.5 text-slate-300">{{ l.ano }}</td>
+              <td class="px-4 py-2.5 text-right text-sky-400">{{ brl(l.investido) }}</td>
+              <td class="px-4 py-2.5 text-right text-emerald-400">{{ brl(l.juros) }}</td>
+              <td class="px-4 py-2.5 text-right text-white font-semibold">{{ brl(l.total) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <a routerLink="/trilhas" class="block text-center text-sm text-emerald-400 hover:text-emerald-300 font-semibold py-2">
+      Aprenda mais sobre juros compostos nas Trilhas →
+    </a>
+</div>

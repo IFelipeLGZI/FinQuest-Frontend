@@ -1,0 +1,15 @@
+<app-dashboard-layout title="Simulador" subtitle="Invista suas moedas com cotações do mercado real">
+  <div class="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-4 sm:space-y-6">
+
+    <div role="tablist" class="grid grid-cols-2 gap-1 bg-slate-800/60 border border-slate-700 rounded-2xl p-1 max-w-md">
+      <button *ngFor="let a of abas" role="tab" [attr.aria-selected]="aba() === a.valor" (click)="aba.set(a.valor)"
+              class="py-2.5 rounded-xl text-sm font-semibold transition-colors"
+              [ngClass]="aba() === a.valor ? 'bg-emerald-500 text-slate-900' : 'text-slate-400 hover:text-slate-200'">
+        {{ a.nome }}
+      </button>
+    </div>
+
+    <app-mercado-simulado class="block" *ngIf="aba() === 'mercado'"></app-mercado-simulado>
+    <app-calculadora-juros class="block" *ngIf="aba() === 'renda-fixa'"></app-calculadora-juros>
+  </div>
+</app-dashboard-layout>
