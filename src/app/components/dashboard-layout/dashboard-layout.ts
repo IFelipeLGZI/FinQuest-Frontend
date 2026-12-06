@@ -62,6 +62,25 @@ export class DashboardLayout implements OnInit, OnDestroy {
 
   logout() { this.authService.logout(); window.location.href = '/login'; }
 
+  // ── Excluir conta ─────────────────────────────────────────────
+  // Pede pra digitar EXCLUIR, porque não tem volta: o backend apaga a conta e todo o progresso.
+  excluindoConta   = signal(false);
+  textoConfirmacao = signal('');
+  erroExclusao     = signal('');
+  apagando         = signal(false);
+
+  abrirExclusao()  { this.textoConfirmacao.set(''); this.erroExclusao.set(''); this.excluindoConta.set(true); this.fecharPerfil(); }
+  fecharExclusao() { if (!this.apagando()) this.excluindoConta.set(false); }
+
+  confirmarExclusao() {
+    if (this.textoConfirmacao().trim().toUpperCase() !== 'EXCLUIR') return;
+    this.apagando.set(true);
+    this.http.delete(`${environment.apiUrl}/jogadores/${this.authService.getJogadorId()}`).subscribe({
+      next: () => { this.authService.logout(); window.location.href = '/login'; },
+      error: () => { this.apagando.set(false); this.erroExclusao.set('Não foi possível excluir a conta agora. Tente de novo.'); }
+    });
+  }
+
   toggleSidebar()  { this.sidebarAberta.update(v => !v); }
   fecharSidebar()  { this.sidebarAberta.set(false); }
   togglePerfil()   { this.perfilAberto.update(v => !v); }
